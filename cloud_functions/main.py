@@ -4,20 +4,23 @@ import traceback
 from google.cloud import bigquery
 import snowflake.connector
 
-BIGQUERY_PROJECT = 'analytics8-341017'
-BIGQUERY_DATASET = 'snowflake_sources'
-BIGQUERY_CONNECTION = 'projects/analytics8-341017/locations/us/connections/snowflake_gcs_conn'
+BIGQUERY_PROJECT = os.environ.get('BIGQUERY_PROJECT', 'analytics8-341017')
+BIGQUERY_DATASET = os.environ.get('BIGQUERY_DATASET', 'snowflake_sources')
+BIGQUERY_CONNECTION = os.environ.get(
+    'BIGQUERY_CONNECTION',
+    'projects/analytics8-341017/locations/us/connections/snowflake_gcs_conn'
+)
 
 def get_iceberg_metadata(request):
     print("get_iceberg_metadata started")
 
     # Get Snowflake connection parameters from environment variables
-    user = 'apeters'
-    password = 'petersa10ap00AP42!'
-    account = 'SPVRMGS-ANALYTICS8_AWS_US_EAST_1'
-    warehouse = 'analytics_wh'
-    database = 'cbh_poc_snowflake'
-    schema = 'production'
+    user = os.environ['SNOWFLAKE_USER']
+    password = os.environ['SNOWFLAKE_PASSWORD']
+    account = os.environ['SNOWFLAKE_ACCOUNT']
+    warehouse = os.environ['SNOWFLAKE_WAREHOUSE']
+    database = os.environ['SNOWFLAKE_DATABASE']
+    schema = os.environ['SNOWFLAKE_SCHEMA']
 
     # Connect to Snowflake
     conn = snowflake.connector.connect(
@@ -39,12 +42,12 @@ def get_iceberg_metadata(request):
         query = """
             SELECT TABLE_CATALOG, TABLE_SCHEMA, TABLE_NAME, TABLE_TYPE, IS_ICEBERG
             FROM INFORMATION_SCHEMA.TABLES
-            WHERE TABLE_SCHEMA = 'PRODUCTION'
+            WHERE TABLE_SCHEMA = %s
               AND IS_ICEBERG = 'YES'
             ORDER BY TABLE_NAME
         """
         print(f"Executing query: {query}")
-        cursor.execute(query)
+        cursor.execute(query, (schema.upper(),))
         print("Query executed")
 
         # Fetch all results
